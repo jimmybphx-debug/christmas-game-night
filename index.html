@@ -172,7 +172,7 @@ input[type=text]{font:inherit;font-size:17px;padding:12px 14px;border-radius:12p
 <script>
 "use strict";
 /* ---------- content ---------- */
-const WORDS = ["Angel","Bells","Candle","Candy Cane","Caroling","Chestnuts","Chimney","Chocolate","Christmas Tree","Cookies","December","Elves","Family","Festive","Fireplace","Frosty","Gingerbread","Goodwill","Grinch","Holiday","Jingle Bells","Joy","Lights","Love","Manger","Mistletoe","Mrs Claus","Nativity","Noel","North Pole","Nutcracker","Ornament","Peace","Peppermint","Poinsettia","Presents","Reindeer","Ribbon","Rudolph","Santa Claus","Scarf","Scrooge","Sleigh","Snowflake","Stocking","Sugarplum","Tidings","Toys","Wise Men","Wreath"];
+const WORDS = ["Advent", "Baubles", "Bethlehem", "Blitzen", "Blizzard", "Boughs", "Candlelight", "Carols", "Chimes", "Choir", "Cider", "Cinnamon", "Cocoa", "Comet", "Cranberry", "Cupid", "Dancer", "Dasher", "Donner", "Earmuffs", "Eggnog", "Evergreen", "Feast", "Fir Tree", "Fireside", "Frankincense", "Frost", "Fruitcake", "Fudge", "Garland", "Gift Wrap", "Gingersnap", "Glitter", "Greetings", "Gumdrop", "Holly", "Hot Cocoa", "Icicle", "Jack Frost", "Jolly", "Kris Kringle", "Lantern", "Magi", "Mantel", "Marzipan", "Merry", "Midnight Mass", "Mince Pie", "Miracle", "Mittens", "Myrrh", "Naughty", "North Star", "Nutmeg", "Pageant", "Partridge", "Pine Cone", "Plum Pudding", "Prancer", "Punch", "Quilt", "Rejoice", "Saint Nick", "Season", "Secret Santa", "Shepherd", "Silent Night", "Skates", "Sled", "Sleigh Bells", "Snow Globe", "Snowball", "Snowman", "Spirit", "Stable", "Star", "Stuffing", "Sweater", "Tinsel", "Toboggan", "Tradition", "Tree Topper", "Turkey", "Twinkle", "Ugly Sweater", "Unwrap", "Vixen", "Wassail", "Winter", "Wish List", "Workshop", "Wrapping", "Yule Log", "Yuletide"];
 const MARKERS = ["var(--m-yellow)","var(--m-red)","var(--m-blue)","var(--m-green)"];
 const AVATARS = ["🎅","🤶","🦌","⛄","🎄","🧝","🎁","🔔","⭐","🍪","🧦","🕯️"];
 const CARDS = ["🎄","🎅","🦌","⛄","🎁","🔔","🕯️","⭐","🍪","🧦","❄️","🤶"];
@@ -436,7 +436,7 @@ async function finish(game, pts, line, seed){
 
 /* ---------- word search ---------- */
 function searchMenu(){
-  app.innerHTML = gbar("Word Search","")+`<p class="sub">Words come from the poster's list. Drag from the first letter to the last.</p>
+  app.innerHTML = gbar("Word Search","")+`<p class="sub">A fresh mix of Christmas words every game. Drag from the first letter to the last.</p>
    <div class="levels">${Object.entries(LEVELS).map(([k,l])=>`<button class="btn ${k==="medium"?"":"quiet"}" data-l="${k}" type="button"><span>${l.label}</span><small>${l.info}</small></button>`).join("")}</div>`;
   $("#bk").onclick=()=>go("home");
   app.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>playSearch(b.dataset.l));
