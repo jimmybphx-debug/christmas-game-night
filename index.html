@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Christmas Game Night</title>
+<meta name="description" content="Four Christmas party games with a shared scoreboard and live head-to-head word search races.">
+<meta property="og:title" content="Christmas Game Night">
+<meta property="og:description" content="Word search, scramble, memory and trivia. Race each other live.">
+<meta property="og:image" content="thumb.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Game Night">
+<meta name="theme-color" content="#0f3b2e">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Courier+Prime:wght@400;700&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one phone-height column. Pine-green room, a cream paper board
+   in the middle, found words struck through with highlighter strokes like
+   the poster on the window. */
+:root{
+  --pine:#0f3b2e; --pine-deep:#082a20; --pine-soft:#1a5140;
+  --paper:#fbf6ea; --ink:#1c2a24; --ink-soft:#5b6a62;
+  --berry:#c8102e; --gold:#f0c24b;
+  --m-yellow:#ffe23f; --m-red:#ff5a5f; --m-blue:#5b8cff; --m-green:#35c27a;
+  --display:"Berkshire Swash", Georgia, serif;
+  --body:"Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"Courier Prime", "Courier New", ui-monospace, monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--pine-deep);color:var(--paper);font-family:var(--body);font-size:16px;line-height:1.4;
+  overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#shell{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;
+  background:radial-gradient(120% 60% at 50% 0%,var(--pine-soft),var(--pine) 55%,var(--pine-deep));
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.top{display:flex;align-items:center;gap:10px;padding:10px 16px 6px;min-height:52px;}
+.brand{font-family:var(--display);font-size:22px;color:var(--paper);flex:1;white-space:nowrap}
+.who{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border-radius:999px;padding:6px 12px 6px 8px;
+  font-weight:600;font-size:14px;max-width:46%}
+.who span.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lights{height:18px;flex:none;border-top:1.5px solid rgba(0,0,0,.45);margin-top:2px;
+  background-image:radial-gradient(circle at 14px 7px,var(--m-red) 4px,transparent 5px),
+   radial-gradient(circle at 42px 9px,var(--m-yellow) 4px,transparent 5px),
+   radial-gradient(circle at 70px 7px,var(--m-blue) 4px,transparent 5px),
+   radial-gradient(circle at 98px 9px,var(--m-green) 4px,transparent 5px);
+  background-size:112px 18px;background-repeat:repeat-x;filter:drop-shadow(0 0 5px rgba(255,220,120,.55));
+  animation:twinkle 2.4s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.75}to{opacity:1}}
+#app{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 16px 20px;display:flex;flex-direction:column;gap:16px}
+h1,h2{font-family:var(--display);font-weight:400;margin:0;text-wrap:balance}
+h1{font-size:34px;line-height:1.05}
+h2{font-size:22px}
+.sub{color:#cfe3d8;margin:4px 0 0;font-size:15px}
+.btn{background:var(--berry);color:#fff;font-weight:800;border-radius:14px;padding:13px 18px;min-height:48px;
+  box-shadow:0 3px 0 #7d0a1c}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #7d0a1c}
+.btn.quiet{background:rgba(255,255,255,.12);box-shadow:none;font-weight:600}
+.btn.gold{background:var(--gold);color:var(--ink);box-shadow:0 3px 0 #a67d16}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>.btn{flex:1}
+.games{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.game{background:var(--paper);color:var(--ink);border-radius:18px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:8px;
+  box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.game:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.game .thumb{height:64px;border-radius:10px;background:#efe6d0;display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-weight:700;font-size:22px;letter-spacing:.18em;position:relative;overflow:hidden}
+.thumb mark{background:none;color:inherit;position:relative}
+.thumb mark::before{content:"";position:absolute;inset:-2px -8px;border-radius:99px;background:var(--hl,var(--m-yellow));opacity:.75;z-index:-1}
+.thumb mark{z-index:1}
+.game b{font-size:17px;font-weight:800}
+.game small{color:var(--ink-soft);font-size:13px;line-height:1.3}
+.game .best{font-size:12px;font-weight:800;color:var(--berry);font-variant-numeric:tabular-nums}
+.panel{background:rgba(0,0,0,.22);border-radius:18px;padding:14px}
+.panel h2{margin-bottom:8px}
+.lb{display:flex;flex-direction:column;gap:6px}
+.lbrow{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border-radius:12px;padding:8px 12px}
+.lbrow.me{background:rgba(240,194,75,.22)}
+.lbrow .rk{width:22px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}
+.lbrow .av{font-size:22px}
+.lbrow .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbrow .pt{font-weight:800;font-variant-numeric:tabular-nums}
+.lbrow .x{opacity:.6;padding:6px 8px;font-size:18px}
+.empty{color:#cfe3d8;font-size:15px}
+.note{font-size:13px;color:#a9c7b8;text-align:center}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.tab{white-space:nowrap;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.1);font-weight:600;font-size:14px}
+.tab[aria-pressed="true"]{background:var(--gold);color:var(--ink)}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-weight:600;font-size:14px}
+input[type=text]{font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:2px solid transparent;background:var(--paper);color:var(--ink);width:100%}
+.avs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.avs button{font-size:26px;aspect-ratio:1;border-radius:12px;background:rgba(255,255,255,.1)}
+.avs button[aria-pressed="true"]{background:var(--gold)}
+.err{color:#ffb3b8;font-size:14px;min-height:1.2em}
+/* game chrome */
+.gbar{display:flex;align-items:center;gap:10px}
+.gbar .back{font-size:15px;font-weight:600;background:rgba(255,255,255,.12);border-radius:999px;padding:8px 12px}
+.gbar .ttl{flex:1;font-family:var(--display);font-size:20px}
+.stat{font-variant-numeric:tabular-nums;font-weight:800;background:rgba(0,0,0,.3);border-radius:10px;padding:6px 10px;font-size:15px}
+.stat small{font-weight:600;opacity:.7;margin-right:4px}
+/* word search */
+.board{width:min(100%,58vh);aspect-ratio:1;margin:0 auto;background:var(--paper);border-radius:14px;position:relative;
+  border:3px solid var(--berry);touch-action:none;user-select:none;-webkit-user-select:none;container-type:inline-size;flex:none}
+.cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr)}
+.cells span{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;color:var(--ink);
+  font-size:calc(100cqw / var(--n) * .62);line-height:1}
+.board svg{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:multiply;pointer-events:none}
+.board svg line{stroke-linecap:round;stroke-width:.74;opacity:.8}
+.words{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.words span{background:rgba(255,255,255,.1);border-radius:8px;padding:4px 9px;font-size:14px;font-weight:600;position:relative}
+.words span.f{color:rgba(255,255,255,.55)}
+.words span.f::after{content:"";position:absolute;left:3px;right:3px;top:50%;height:6px;margin-top:-3px;border-radius:9px;background:var(--c);opacity:.85}
+.words span.you{background:rgba(240,194,75,.3)}
+.levels{display:flex;flex-direction:column;gap:10px}
+.levels .btn{display:flex;justify-content:space-between;align-items:center;text-align:left}
+.levels .btn small{font-weight:600;opacity:.85}
+/* scramble */
+.slots,.tiles{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:52px}
+.tile{width:42px;height:50px;border-radius:10px;background:var(--paper);color:var(--ink);font-family:var(--mono);font-weight:700;font-size:26px;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.tile.slot{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25);color:var(--paper)}
+.tile.used{visibility:hidden}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.timer{height:8px;border-radius:9px;background:rgba(0,0,0,.3);overflow:hidden}
+.timer i{display:block;height:100%;background:var(--gold);width:100%;transition:width 1s linear}
+.big{text-align:center;font-size:15px;color:#cfe3d8}
+/* memory */
+.mem{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(100%,56vh);margin:0 auto}
+.card{aspect-ratio:3/4;border-radius:12px;position:relative;transform-style:preserve-3d;transition:transform .35s}
+.card.up{transform:rotateY(180deg)}
+.card i{position:absolute;inset:0;border-radius:12px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;align-items:center;justify-content:center;font-style:normal}
+.card .bk{background:var(--berry);border:3px solid #fff3;background-image:repeating-linear-gradient(45deg,transparent 0 8px,rgba(255,255,255,.12) 8px 16px)}
+.card .ft{background:var(--paper);transform:rotateY(180deg);font-size:clamp(28px,9vw,44px)}
+.card.done .ft{background:#d9f3e3}
+/* trivia */
+.q{background:var(--paper);color:var(--ink);border-radius:16px;padding:16px;font-size:19px;font-weight:800;text-wrap:balance}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{background:rgba(255,255,255,.12);border-radius:14px;padding:14px 16px;text-align:left;font-weight:600;min-height:52px}
+.opt.right{background:var(--m-green);color:var(--ink)}
+.opt.wrong{background:var(--m-red);color:var(--ink)}
+/* result */
+.result{text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center;padding-top:20px}
+.score{font-family:var(--display);font-size:84px;line-height:1;color:var(--gold)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--paper);
+  padding:10px 16px;border-radius:12px;font-size:14px;max-width:88%;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="shell">
+  <header class="top">
+    <div class="brand">Christmas Game Night</div>
+    <button class="who" id="who" type="button"></button>
+  </header>
+  <div class="lights" aria-hidden="true"></div>
+  <main id="app"></main>
+</div>
+<div id="toast" role="status"></div>
+
+<script src="supabase.js"></script>
+<script>
+"use strict";
+/* ---------- content ---------- */
+const WORDS = ["Angel","Bells","Candle","Candy Cane","Caroling","Chestnuts","Chimney","Chocolate","Christmas Tree","Cookies","December","Elves","Family","Festive","Fireplace","Frosty","Gingerbread","Goodwill","Grinch","Holiday","Jingle Bells","Joy","Lights","Love","Manger","Mistletoe","Mrs Claus","Nativity","Noel","North Pole","Nutcracker","Ornament","Peace","Peppermint","Poinsettia","Presents","Reindeer","Ribbon","Rudolph","Santa Claus","Scarf","Scrooge","Sleigh","Snowflake","Stocking","Sugarplum","Tidings","Toys","Wise Men","Wreath"];
+const MARKERS = ["var(--m-yellow)","var(--m-red)","var(--m-blue)","var(--m-green)"];
+const AVATARS = ["🎅","🤶","🦌","⛄","🎄","🧝","🎁","🔔","⭐","🍪","🧦","🕯️"];
+const CARDS = ["🎄","🎅","🦌","⛄","🎁","🔔","🕯️","⭐","🍪","🧦","❄️","🤶"];
+const TRIVIA = [
+ ["Which reindeer has a shiny red nose?","Rudolph","Blitzen","Comet","Dasher"],
+ ["In “The Twelve Days of Christmas”, what arrives on the fifth day?","Five golden rings","Five calling birds","Five turtle doves","Five French hens"],
+ ["Which plant do people kiss under at Christmas?","Mistletoe","Holly","Ivy","Poinsettia"],
+ ["What is Scrooge's first name in “A Christmas Carol”?","Ebenezer","Jacob","Bob","Fred"],
+ ["Counting Jacob Marley, how many ghosts visit Scrooge?","Four","Two","Three","Five"],
+ ["Which country started the Christmas tree tradition?","Germany","Norway","England","Italy"],
+ ["Which ballet features the Sugar Plum Fairy?","The Nutcracker","Swan Lake","Sleeping Beauty","Cinderella"],
+ ["What color are mistletoe berries?","White","Red","Blue","Green"],
+ ["In the song, what is Frosty the Snowman's nose made of?","A button","A carrot","A lump of coal","A cherry"],
+ ["What is the name of the Grinch's dog?","Max","Rex","Buddy","Sam"],
+ ["In which town was Jesus born?","Bethlehem","Nazareth","Jerusalem","Jericho"],
+ ["What three gifts did the wise men bring?","Gold, frankincense and myrrh","Gold, silver and bronze","Silk, spices and gold","Myrrh, oil and bread"],
+ ["Poinsettias are native to which country?","Mexico","Spain","Brazil","India"],
+ ["How many reindeer pull the sleigh in “A Visit from St. Nicholas”?","Eight","Six","Nine","Twelve"],
+ ["In the carol, what do you deck the halls with?","Boughs of holly","Strings of lights","Rows of bells","Sprigs of pine"],
+ ["What is December 26 called in the UK and Canada?","Boxing Day","Wrapping Day","St. Nicholas Day","Twelfth Night"],
+ ["Which song begins “Dashing through the snow”?","Jingle Bells","Sleigh Ride","Winter Wonderland","Let It Snow"],
+ ["In “Home Alone”, where is Kevin's family flying for Christmas?","Paris","London","Rome","New York"],
+ ["Which reindeer's name starts with the letter V?","Vixen","Victor","Velvet","Violet"],
+ ["Which sweet treat is shaped like a shepherd's crook?","Candy cane","Gingerbread man","Sugarplum","Peppermint bark"],
+ ["Which song is the best-selling Christmas single of all time?","White Christmas","Silent Night","Last Christmas","Jingle Bell Rock"],
+ ["What do children traditionally leave out for Santa?","Milk and cookies","Tea and toast","Juice and cake","Cocoa and pie"]
+];
+const GAMES = {
+  search:{name:"Word Search", blurb:"Drag across the letters to mark each word.", thumb:'<mark>NOEL</mark>'},
+  scramble:{name:"Scramble", blurb:"Put the jumbled letters back in order.", thumb:'<mark style="--hl:var(--m-blue)">LENO</mark>'},
+  memory:{name:"Memory Match", blurb:"Flip the cards and find all eight pairs.", thumb:'<mark style="--hl:var(--m-green)">★ ★</mark>'},
+  trivia:{name:"Trivia", blurb:"Eight Christmas questions against the clock.", thumb:'<mark style="--hl:var(--m-red)">?</mark>'}
+};
+const LEVELS = {
+  easy:{label:"Easy", n:9, count:7, mult:1, par:180, dirs:[[1,0],[0,1]], info:"9×9 · across and down"},
+  medium:{label:"Medium", n:11, count:10, mult:1.5, par:240, dirs:[[1,0],[0,1],[1,1],[1,-1]], info:"11×11 · adds diagonals"},
+  hard:{label:"Hard", n:13, count:14, mult:2, par:300, dirs:[[1,0],[0,1],[1,1],[1,-1],[-1,0],[0,-1],[-1,-1],[-1,1]], info:"13×13 · backwards too"},
+  expert:{label:"Expert", n:15, count:18, mult:3, par:420, dirs:[[1,0],[0,1],[1,1],[1,-1],[-1,0],[0,-1],[-1,-1],[-1,1]], info:"15×15 · 18 words, every direction"}
+};
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const app = $("#app");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let rng = Math.random;
+const rand = n => Math.floor(rng()*n);
+function seeded(a){ return () => { a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=rand(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const clock = s => Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+let toastT;
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("on"),3200); }
+
+/* ---------- store: Supabase tables, with a copy on this phone for a fast first paint ---------- */
+const SB_URL = "https://vdtaklglbjqyunzxgzzm.supabase.co", SB_KEY = "sb_publishable_NyfytFnldhePXGD7BWO2Yg_ida5YsFC";
+const LS = "xmasgames.site.v1";
+const S = { players:{}, scores:{}, cur:null, mode:"pending" };
+let sb = null;
+try { sb = window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:false}}); } catch(e){}
+try { const d = JSON.parse(localStorage.getItem(LS) || "{}"); S.players = d.players||{}; S.scores = d.scores||{}; } catch(e){}
+try { S.cur = localStorage.getItem(LS+".cur"); } catch(e){}
+function cache(){ try{ localStorage.setItem(LS, JSON.stringify({players:S.players, scores:S.scores})); }catch(e){} }
+function setCur(id){ S.cur=id; try{ id?localStorage.setItem(LS+".cur",id):localStorage.removeItem(LS+".cur"); }catch(e){} }
+let refreshing=false;
+async function refresh(){
+  if(!sb){ S.mode="offline"; return; }
+  if(refreshing) return; refreshing=true;
+  try{
+    const [p,s] = await Promise.all([sb.from("players").select("id,name,icon"), sb.from("scores").select("player_id,game,best,total,plays")]);
+    if(p.error||s.error) throw (p.error||s.error);
+    const P={}, C={};
+    p.data.forEach(r=>{ P[r.id]={name:r.name, icon:r.icon}; });
+    s.data.forEach(r=>{ C[r.player_id+"_"+r.game]={player:r.player_id, game:r.game, best:r.best, total:r.total, plays:r.plays}; });
+    S.players=P; S.scores=C; S.mode="online"; cache();
+  }catch(e){ S.mode="offline"; }
+  refreshing=false;
+  if(view==="home"||view==="board"||view==="players") render(); else paintWho();
+}
+function tellOthers(){ if(R.on) R.ch.send({type:"broadcast", event:"sync", payload:{}}); }
+async function put(coll,id,data){
+  S[coll][id]=data; cache();
+  if(!sb) return;
+  const q = coll==="players"
+    ? sb.from("players").upsert({id, name:data.name, icon:data.icon})
+    : sb.from("scores").upsert({player_id:data.player, game:data.game, best:data.best, total:data.total, plays:data.plays, updated_at:new Date().toISOString()});
+  const {error} = await q;
+  if(error) toast("Couldn't save to the shared scoreboard. Check the connection."); else tellOthers();
+}
+async function del(coll,id){
+  delete S[coll][id]; cache();
+  if(!sb||coll!=="players") return;   // a player's scores are removed with the player
+  const {error} = await sb.from("players").delete().eq("id",id);
+  if(error) toast("Couldn't remove that."); else tellOthers();
+}
+
+/* ---------- live room: everyone with the site open right now ---------- */
+const TAB = "t"+Math.random().toString(36).slice(2,10);
+const R = { room:null, on:false, ch:null, who:null, peers:[], mine:{} };
+if(sb){
+  const ch = R.ch = sb.channel("lobby", {config:{presence:{key:TAB}, broadcast:{self:false}}});
+  R.room = {
+    peers:()=>R.peers,
+    presence(patch){ for(const k in patch){ if(patch[k]===null) delete R.mine[k]; else R.mine[k]=patch[k]; } if(R.on) ch.track(R.mine); return Promise.resolve(); }
+  };
+  ch.on("presence",{event:"sync"},()=>{
+    const st=ch.presenceState();
+    R.peers=Object.keys(st).map(k=>{ const a=st[k]; return {isMe:k===TAB, sameTab:k===TAB, presence:a[a.length-1]||{}}; });
+    paintRacers(); if(view==="home") render();
+  }).on("broadcast",{event:"sync"},()=>refresh())
+    .subscribe(status=>{ const was=R.on; R.on = status==="SUBSCRIBED"; if(R.on&&!was){ ch.track(R.mine); refresh(); } if(view==="home") render(); });
+}
+function sayWho(){
+  if(!R.room) return; const p=S.players[S.cur], k=p?p.name+"|"+p.icon:"";
+  if(k===R.who) return; R.who=k;
+  R.room.presence({name:p?String(p.name):null, icon:p?String(p.icon):null});
+}
+function activeRace(){
+  let best=null;
+  for(const p of R.peers){
+    const r=p.presence&&p.presence.race;
+    if(r&&Number.isFinite(r.seed)&&Number.isFinite(r.at)&&Date.now()-r.at<20*60000&&(!best||r.at>best.at))
+      best={seed:Math.floor(r.seed), at:r.at, label:p.isMe?"Rejoin your race":"Join "+String(p.presence.name||"Someone").slice(0,14)+"'s race"};
+  }
+  return best;
+}
+function h2hPanel(){
+  if(!sb) return "";
+  const others=R.peers.filter(p=>!p.isMe).length, race=activeRace();
+  return `<div class="panel"><h2>Head-to-head</h2><p class="sub" style="margin:0 0 10px">${!R.on?"Connecting…":others?`${others} other ${others===1?"phone is":"phones are"} here now.`:"Nobody else has the site open yet."} Everyone gets the same hard word search: 13×13, words run backwards and diagonally. Fastest time wins.</p>
+   <div class="row">${race?`<button class="btn gold" id="h2h-join" data-seed="${race.seed}" type="button">${esc(race.label)}</button>`:""}<button class="btn ${race?"quiet":""}" id="h2h-start" type="button"${R.on?"":" disabled"}>Start a new race</button></div></div>`;
+}
+function paintRacers(){
+  const el=$("#racers"); if(!el) return; const seed=+el.dataset.seed;
+  const rs=R.peers.map(p=>({p,g:p.presence&&p.presence.prog})).filter(x=>x.g&&x.g.seed===seed)
+    .map(x=>({me:x.p.isMe, name:String(x.p.presence.name||"Someone").slice(0,14), icon:String(x.p.presence.icon||"🎄").slice(0,4),
+      found:+x.g.found||0, total:+x.g.total||0, secs:+x.g.secs||0, done:!!x.g.done}))
+    .sort((a,b)=>(b.done-a.done)||(a.done?a.secs-b.secs:b.found-a.found));
+  el.innerHTML = el.dataset.chips
+    ? rs.map(r=>`<span class="${r.me?"you":""}">${esc(r.icon)} ${esc(r.name)} ${r.done?clock(r.secs):r.found+"/"+r.total}</span>`).join("")
+    : rs.map((r,i)=>`<div class="lbrow${r.me?" me":""}"><span class="rk">${i+1}</span><span class="av">${esc(r.icon)}</span><span class="nm">${esc(r.name)}${r.me?" (you)":""}</span><span class="pt">${r.done?clock(r.secs):r.found+"/"+r.total}</span></div>`).join("");
+}
+
+const me = () => S.players[S.cur] || null;
+const sc = (pid,g) => S.scores[pid+"_"+g] || {best:0,total:0,plays:0};
+const totalOf = pid => Object.keys(GAMES).reduce((t,g)=>t+sc(pid,g).total,0);
+function ranking(g){
+  return Object.entries(S.players).map(([id,p])=>({id,name:String(p.name||"?"),icon:String(p.icon||"🎄"),
+    pts: g==="all" ? totalOf(id) : sc(id,g).best})).sort((a,b)=>b.pts-a.pts||a.name.localeCompare(b.name));
+}
+async function saveScore(game, pts){
+  const p=S.cur, old=sc(p,game);
+  const rec={player:p, game, best:Math.max(old.best,pts), total:old.total+pts, plays:old.plays+1, last:Date.now()};
+  await put("scores", p+"_"+game, rec);
+  return pts>old.best && old.plays>0;
+}
+
+/* ---------- views ---------- */
+let view="home", tick=null, boardTab="all", draftName="", draftIcon=AVATARS[0];
+function go(v){ clearInterval(tick); tick=null; view=v; render(); app.scrollTop=0; }
+function paintWho(){
+  sayWho();
+  const p=me(), b=$("#who");
+  b.innerHTML = p ? `<span>${esc(p.icon)}</span><span class="nm">${esc(p.name)}</span>` : `<span class="nm">Add player</span>`;
+}
+$("#who").onclick = () => go("players");
+
+function lbRows(list, limit){
+  if(!list.length) return `<p class="empty">No players yet. Add the first one to start keeping score.</p>`;
+  return `<div class="lb">`+list.slice(0,limit||99).map((r,i)=>
+    `<div class="lbrow${r.id===S.cur?" me":""}"><span class="rk">${i+1}</span><span class="av">${esc(r.icon)}</span><span class="nm">${esc(r.name)}</span><span class="pt">${r.pts}</span></div>`).join("")+`</div>`;
+}
+function render(){
+  paintWho();
+  if(view==="players" && document.activeElement && document.activeElement.id==="pname") return; // don't wipe a name being typed
+  if(view==="home") return home();
+  if(view==="players") return players();
+  if(view==="board") return board();
+}
+function home(){
+  const p=me();
+  app.innerHTML = `
+  <div><h1>${p?`Your turn, ${esc(p.name)}`:"Who's playing first?"}</h1>
+  <p class="sub">${p?`${totalOf(S.cur)} points so far. Pick a game, then pass the phone.`:"Add each player once. Every game adds to their score."}</p></div>
+  ${p?"":`<button class="btn gold" id="addp" type="button">Add a player</button>`}
+  <div class="games">${Object.entries(GAMES).map(([k,g])=>`
+    <button class="game" data-g="${k}" type="button"><span class="thumb">${g.thumb}</span><b>${g.name}</b><small>${g.blurb}</small>
+    <span class="best">${p&&sc(S.cur,k).plays?`Your best ${sc(S.cur,k).best}`:"Not played yet"}</span></button>`).join("")}</div>
+  ${h2hPanel()}
+  <div class="panel"><h2>Scoreboard</h2>${lbRows(ranking("all"),5)}
+    <div class="row" style="margin-top:12px"><button class="btn quiet" id="tob" type="button">Full scoreboard</button><button class="btn quiet" id="top" type="button">Switch player</button></div></div>
+  <p class="note">${S.mode==="online"?"Scores are saved to the shared scoreboard.":S.mode==="offline"?"Can't reach the scoreboard right now.":"Connecting to the scoreboard…"}</p>`;
+  app.querySelectorAll(".game").forEach(b=>b.onclick=()=>{ if(!me()){ toast("Add a player first"); return go("players"); } start(b.dataset.g); });
+  $("#tob").onclick=()=>go("board"); $("#top").onclick=()=>go("players");
+  const race=seed=>{ if(!me()){ toast("Add a player first"); return go("players"); } view="game"; playSearch("hard",seed); app.scrollTop=0; };
+  const hs=$("#h2h-start"); if(hs) hs.onclick=()=>{ if(!me()){ toast("Add a player first"); return go("players"); } const seed=1+Math.floor(Math.random()*2e9); R.room.presence({race:{seed,at:Date.now()}}); race(seed); };
+  const hj=$("#h2h-join"); if(hj) hj.onclick=()=>race(+hj.dataset.seed);
+  const a=$("#addp"); if(a) a.onclick=()=>go("players");
+}
+function players(){
+  const list=ranking("all");
+  app.innerHTML = `
+  <div class="gbar"><button class="back" id="bk" type="button">‹ Games</button><span class="ttl">Players</span></div>
+  <div class="panel"><h2>Tap who's playing</h2>
+    ${list.length?`<div class="lb">`+list.map(r=>`<div class="lbrow${r.id===S.cur?" me":""}">
+      <button class="av" data-pick="${esc(r.id)}" type="button" aria-label="Play as ${esc(r.name)}">${esc(r.icon)}</button>
+      <button class="nm" data-pick="${esc(r.id)}" type="button" style="text-align:left">${esc(r.name)}</button>
+      <span class="pt">${r.pts}</span><button class="x" data-del="${esc(r.id)}" type="button" aria-label="Remove ${esc(r.name)}">✕</button></div>`).join("")+`</div>`
+      :`<p class="empty">Nobody yet. Add the first player below.</p>`}
+  </div>
+  <form class="panel" id="reg" style="display:flex;flex-direction:column;gap:12px">
+    <h2 style="margin:0">New player</h2>
+    <div class="field"><label for="pname">Name</label><input type="text" id="pname" maxlength="14" autocomplete="off" autocapitalize="words" placeholder="First name"></div>
+    <div class="field"><label>Pick a marker</label><div class="avs">${AVATARS.map(a=>`<button type="button" data-av="${a}" aria-pressed="${a===draftIcon}">${a}</button>`).join("")}</div></div>
+    <div class="err" id="perr"></div>
+    <button class="btn" type="submit">Add player</button>
+  </form>`;
+  $("#bk").onclick=()=>go("home");
+  const inp=$("#pname"); inp.value=draftName; inp.oninput=()=>{draftName=inp.value;};
+  app.querySelectorAll("[data-av]").forEach(b=>b.onclick=()=>{ draftIcon=b.dataset.av; app.querySelectorAll("[data-av]").forEach(x=>x.setAttribute("aria-pressed",x===b)); });
+  app.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{ setCur(b.dataset.pick); go("home"); });
+  app.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.del;
+    if(b.dataset.sure){ Object.keys(GAMES).forEach(g=>{ if(S.scores[id+"_"+g]) del("scores",id+"_"+g); }); del("players",id); if(S.cur===id) setCur(null); render(); }
+    else { b.dataset.sure="1"; b.textContent="Remove?"; b.style.opacity=1; b.style.fontSize="13px"; }
+  });
+  $("#reg").onsubmit=async e=>{
+    e.preventDefault();
+    const name=inp.value.trim().replace(/\s+/g," ");
+    if(!name) return $("#perr").textContent="Type a name first.";
+    if(Object.values(S.players).some(p=>String(p.name).toLowerCase()===name.toLowerCase())) return $("#perr").textContent="That name is taken. Tap it in the list above, or try another.";
+    const id="p"+Date.now().toString(36)+rand(1e6).toString(36);
+    draftName=""; setCur(id);
+    await put("players",id,{name,icon:draftIcon,joined:Date.now()});
+    go("home");
+  };
+}
+function board(){
+  const tabs=[["all","Overall"],...Object.entries(GAMES).map(([k,g])=>[k,g.name])];
+  app.innerHTML = `
+  <div class="gbar"><button class="back" id="bk" type="button">‹ Games</button><span class="ttl">Scoreboard</span></div>
+  <div class="tabs">${tabs.map(([k,l])=>`<button class="tab" data-t="${k}" aria-pressed="${k===boardTab}" type="button">${l}</button>`).join("")}</div>
+  <div class="panel"><p class="sub" style="margin:0 0 10px">${boardTab==="all"?"Total points from every game played":"Best single game"}</p>${lbRows(ranking(boardTab))}</div>`;
+  $("#bk").onclick=()=>go("home");
+  app.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{boardTab=b.dataset.t; board();});
+}
+function gbar(title, stats){
+  return `<div class="gbar"><button class="back" id="bk" type="button">‹ Quit</button><span class="ttl">${title}</span>${stats}</div>`;
+}
+function start(g){ clearInterval(tick); view="game"; ({search:searchMenu,scramble:playScramble,memory:playMemory,trivia:playTrivia})[g](); app.scrollTop=0; }
+async function finish(game, pts, line, seed){
+  clearInterval(tick); tick=null; view="result"; pts=Math.max(0,Math.round(pts));
+  const isBest = await saveScore(game, pts);
+  const rk = ranking("all").findIndex(r=>r.id===S.cur)+1, p=me();
+  app.innerHTML = `<div class="result"><h2>${GAMES[game].name}</h2><div class="score">${pts}</div>
+    <p class="sub" style="margin:0">${esc(line)}${isBest?" That's a new personal best.":""}</p>
+    <p class="sub" style="margin:0">${p?`${esc(p.name)} now has ${totalOf(S.cur)} points and sits at number ${rk}.`:""}</p>
+    ${seed?`<div class="panel" style="width:100%;text-align:left"><h2>Race standings</h2><div class="lb" id="racers" data-seed="${seed}"></div></div>`:""}
+    <div class="row" style="width:100%"><button class="btn" id="again" type="button">${seed?"Race again":"Play again"}</button><button class="btn quiet" id="hm" type="button">Games</button></div>
+    <button class="btn quiet" id="nx" type="button" style="width:100%">Pass to another player</button></div>`;
+  paintRacers(); $("#again").onclick=()=>seed?go("home"):start(game); $("#hm").onclick=()=>go("home"); $("#nx").onclick=()=>go("players");
+}
+
+/* ---------- word search ---------- */
+function searchMenu(){
+  app.innerHTML = gbar("Word Search","")+`<p class="sub">Words come from the poster's list. Drag from the first letter to the last.</p>
+   <div class="levels">${Object.entries(LEVELS).map(([k,l])=>`<button class="btn ${k==="medium"?"":"quiet"}" data-l="${k}" type="button"><span>${l.label}</span><small>${l.info}</small></button>`).join("")}</div>`;
+  $("#bk").onclick=()=>go("home");
+  app.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>playSearch(b.dataset.l));
+}
+function buildGrid(L){
+  const n=L.n, g=Array(n*n).fill(""), placed=[];
+  const pool=shuffle(WORDS.filter(w=>w.replace(/ /g,"").length<=n)).slice(0,L.count).sort((a,b)=>b.length-a.length);
+  for(const label of pool){
+    const w=label.replace(/ /g,"").toUpperCase(), len=w.length;
+    for(let t=0;t<300;t++){
+      const [dx,dy]=L.dirs[rand(L.dirs.length)];
+      const x0 = dx>0?rand(n-len+1):dx<0?len-1+rand(n-len+1):rand(n);
+      const y0 = dy>0?rand(n-len+1):dy<0?len-1+rand(n-len+1):rand(n);
+      let ok=true;
+      for(let i=0;i<len&&ok;i++){ const c=g[(y0+dy*i)*n+x0+dx*i]; if(c&&c!==w[i]) ok=false; }
+      if(!ok) continue;
+      for(let i=0;i<len;i++) g[(y0+dy*i)*n+x0+dx*i]=w[i];
+      placed.push({label,w,found:false}); break;
+    }
+  }
+  for(let i=0;i<g.length;i++) if(!g[i]) g[i]="ABCDEFGHIJKLMNOPRSTUVWY"[rand(23)];
+  return {g,placed:placed.sort((a,b)=>a.label.localeCompare(b.label))};
+}
+function playSearch(level, seed){
+  if(seed) rng=seeded(seed);
+  const L=LEVELS[level], n=L.n, {g,placed}=buildGrid(L);
+  rng=Math.random;
+  let secs=0, found=0, a=null, cur=[];
+  app.innerHTML = gbar(seed?"Race":"Word Search",`<span class="stat" id="tm">0:00</span><span class="stat" id="fd">0/${placed.length}</span>`)+
+   `${seed?`<div class="words" id="racers" data-seed="${seed}" data-chips="1"></div>`:""}<div class="board" id="bd" style="--n:${n}"><div class="cells">${g.map(c=>`<span>${c}</span>`).join("")}</div>
+     <svg viewBox="0 0 ${n} ${n}" id="sv"><line id="sel" stroke="var(--m-yellow)" visibility="hidden"/></svg></div>
+   <div class="words" id="wl">${placed.map((p,i)=>`<span data-i="${i}">${esc(p.label)}</span>`).join("")}</div>
+   <button class="btn quiet" id="done" type="button">Finish and bank my points</button>`;
+  const bd=$("#bd"), sel=$("#sel"), sv=$("#sv");
+  const points=()=>found*10*L.mult + (found===placed.length?Math.max(0,L.par-secs)/2:0);
+  const push=done=>{ if(seed&&R.room) R.room.presence({prog:{seed,found,total:placed.length,secs,done:!!done}}); };
+  push(); paintRacers();
+  const end=()=>{ push(found===placed.length); fin(); };
+  const fin=()=>finish("search",points(),found===placed.length?`All ${found} words in ${clock(secs)} on ${L.label}.`:`${found} of ${placed.length} words on ${L.label}.`,seed);
+  $("#bk").onclick=()=>{ if(seed&&R.room) R.room.presence({prog:null}); go("home"); }; $("#done").onclick=end;
+  tick=setInterval(()=>{ secs++; $("#tm").textContent=clock(secs); },1000);
+  const cellAt=e=>{ const r=bd.getBoundingClientRect(), f=v=>Math.max(0,Math.min(n-1,Math.floor(v*n)));
+    return {x:f((e.clientX-r.left)/r.width), y:f((e.clientY-r.top)/r.height)}; };
+  const path=(p,q)=>{ const dx=q.x-p.x, dy=q.y-p.y; if(!dx&&!dy) return [p];
+    const k=Math.round(Math.atan2(dy,dx)/(Math.PI/4)), ux=Math.round(Math.cos(k*Math.PI/4)), uy=Math.round(Math.sin(k*Math.PI/4));
+    const len=Math.max(Math.abs(dx),Math.abs(dy)), out=[];
+    for(let i=0;i<=len;i++){ const x=p.x+ux*i, y=p.y+uy*i; if(x<0||y<0||x>=n||y>=n) break; out.push({x,y}); } return out; };
+  const draw=(el,cells)=>{ const s=cells[0], e=cells[cells.length-1];
+    el.setAttribute("x1",s.x+.5); el.setAttribute("y1",s.y+.5); el.setAttribute("x2",e.x+.5+(cells.length===1?.001:0)); el.setAttribute("y2",e.y+.5); };
+  bd.onpointerdown=e=>{ e.preventDefault(); try{bd.setPointerCapture(e.pointerId);}catch(_){} a=cellAt(e); cur=[a]; draw(sel,cur); sel.setAttribute("visibility","visible"); };
+  bd.onpointermove=e=>{ if(!a) return; cur=path(a,cellAt(e)); draw(sel,cur); };
+  bd.onpointerup=bd.onpointercancel=()=>{
+    if(!a) return; a=null; sel.setAttribute("visibility","hidden");
+    const s=cur.map(c=>g[c.y*n+c.x]).join(""), r=s.split("").reverse().join("");
+    const i=placed.findIndex(p=>!p.found&&(p.w===s||p.w===r));
+    if(i<0) return;
+    placed[i].found=true; found++;
+    const col=MARKERS[(found-1)%MARKERS.length], ln=document.createElementNS("http://www.w3.org/2000/svg","line");
+    ln.setAttribute("stroke",col); draw(ln,cur); sv.insertBefore(ln,sel);
+    const chip=$(`#wl [data-i="${i}"]`); chip.classList.add("f"); chip.style.setProperty("--c",col);
+    $("#fd").textContent=found+"/"+placed.length; push();
+    if(found===placed.length) setTimeout(end,600);
+  };
+}
+
+/* ---------- scramble ---------- */
+function playScramble(){
+  const list=shuffle(WORDS.filter(w=>!w.includes(" ")&&w.length>=4&&w.length<=9)).slice(0,8).map(w=>w.toUpperCase());
+  let r=0, score=0, left=0, word, letters, pick;
+  app.innerHTML = gbar("Scramble",`<span class="stat" id="rd"></span><span class="stat" id="pt"></span>`)+
+   `<div class="timer"><i id="bar"></i></div><p class="big">Tap the letters in the right order</p>
+    <div class="slots" id="slots"></div><div class="tiles" id="tiles"></div>
+    <div class="row"><button class="btn quiet" id="clr" type="button">Clear</button><button class="btn quiet" id="skip" type="button">Skip word</button></div>`;
+  $("#bk").onclick=()=>go("home");
+  const paint=()=>{
+    $("#rd").textContent=`${r+1}/8`; $("#pt").innerHTML=`<small>pts</small>${score}`;
+    $("#slots").innerHTML=word.split("").map((_,i)=>`<button class="tile slot" data-s="${i}" type="button">${pick[i]!=null?letters[pick[i]]:""}</button>`).join("");
+    $("#tiles").innerHTML=letters.map((c,i)=>`<button class="tile${pick.includes(i)?" used":""}" data-t="${i}" type="button">${c}</button>`).join("");
+    app.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{ pick.push(+b.dataset.t); paint(); check(); });
+    app.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{ const i=+b.dataset.s; if(i<pick.length){ pick.splice(i,1); paint(); } });
+  };
+  const check=()=>{
+    if(pick.length<word.length) return;
+    if(pick.map(i=>letters[i]).join("")===word){ score+=10+Math.ceil(left/2); next(); }
+    else { const s=$("#slots"); s.classList.add("shake"); setTimeout(()=>{ s.classList.remove("shake"); pick=[]; paint(); },380); }
+  };
+  const next=()=>{ r++; if(r>=list.length) return finish("scramble",score,`You unscrambled your way through 8 words.`); round(); };
+  const round=()=>{
+    word=list[r]; pick=[]; do{ letters=shuffle(word.split("")); }while(letters.join("")===word);
+    left=30; const bar=$("#bar"); bar.style.transition="none"; bar.style.width="100%"; bar.offsetWidth; bar.style.transition="";
+    paint();
+  };
+  $("#clr").onclick=()=>{ pick=[]; paint(); }; $("#skip").onclick=next;
+  round();
+  tick=setInterval(()=>{ left--; $("#bar").style.width=Math.max(0,left/30*100)+"%"; if(left<=0){ toast("Time's up: "+word); next(); } },1000);
+}
+
+/* ---------- memory ---------- */
+function playMemory(){
+  const deck=shuffle([...shuffle(CARDS).slice(0,8)].flatMap(c=>[c,c]));
+  let open=[], done=0, moves=0, secs=0, lock=false;
+  app.innerHTML = gbar("Memory Match",`<span class="stat" id="tm">0:00</span><span class="stat" id="mv"><small>moves</small>0</span>`)+
+   `<div class="mem">${deck.map((c,i)=>`<button class="card" data-i="${i}" type="button" aria-label="Card ${i+1}"><i class="bk"></i><i class="ft">${c}</i></button>`).join("")}</div>
+    <p class="big">Fewer moves and less time means more points</p>`;
+  $("#bk").onclick=()=>go("home");
+  tick=setInterval(()=>{ secs++; $("#tm").textContent=clock(secs); },1000);
+  app.querySelectorAll(".card").forEach(b=>b.onclick=()=>{
+    if(lock||b.classList.contains("up")) return;
+    b.classList.add("up"); open.push(b);
+    if(open.length<2) return;
+    moves++; $("#mv").innerHTML=`<small>moves</small>${moves}`;
+    const [x,y]=open; open=[];
+    if(deck[x.dataset.i]===deck[y.dataset.i]){ x.classList.add("done"); y.classList.add("done"); done++;
+      if(done===8) setTimeout(()=>finish("memory",Math.max(20,220-moves*6-secs),`8 pairs in ${moves} moves and ${clock(secs)}.`),500); }
+    else { lock=true; setTimeout(()=>{ x.classList.remove("up"); y.classList.remove("up"); lock=false; },800); }
+  });
+}
+
+/* ---------- trivia ---------- */
+function playTrivia(){
+  const qs=shuffle(TRIVIA).slice(0,8);
+  let r=0, score=0, right=0, left=0, busy=false;
+  app.innerHTML = gbar("Trivia",`<span class="stat" id="rd"></span><span class="stat" id="pt"></span>`)+
+    `<div class="timer"><i id="bar"></i></div><div class="q" id="q"></div><div class="opts" id="opts"></div>`;
+  $("#bk").onclick=()=>go("home");
+  const ask=()=>{
+    const [q,ans,...rest]=qs[r]; busy=false; left=15;
+    $("#rd").textContent=`${r+1}/8`; $("#pt").innerHTML=`<small>pts</small>${score}`; $("#q").textContent=q;
+    const bar=$("#bar"); bar.style.transition="none"; bar.style.width="100%"; bar.offsetWidth; bar.style.transition="";
+    $("#opts").innerHTML=shuffle([ans,...rest]).map(o=>`<button class="opt" type="button">${esc(o)}</button>`).join("");
+    app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(b,ans));
+  };
+  const answer=(b,ans)=>{
+    if(busy) return; busy=true;
+    app.querySelectorAll(".opt").forEach(o=>{ if(o.textContent===ans) o.classList.add("right"); });
+    if(b){ if(b.textContent===ans){ right++; score+=15+left; } else b.classList.add("wrong"); }
+    $("#pt").innerHTML=`<small>pts</small>${score}`;
+    setTimeout(()=>{ r++; if(view!=="game") return; if(r>=qs.length) finish("trivia",score,`${right} of 8 correct.`); else ask(); },1300);
+  };
+  ask();
+  tick=setInterval(()=>{ if(busy) return; left--; $("#bar").style.width=Math.max(0,left/15*100)+"%"; if(left<=0) answer(null,qs[r][1]); },1000);
+}
+
+/* ---------- boot ---------- */
+render(); refresh();
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) refresh(); });
+</script>
+</body>
+</html>
